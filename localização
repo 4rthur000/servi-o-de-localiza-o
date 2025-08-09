@@ -1,0 +1,101 @@
+<script>
+    // Coordenadas aproximadas das lojas (latitude, longitude, nome)
+    const lojas = [
+      { nome: "Matriz - Joaquim Távora", lat: -3.740759,lon:-38.5161599 },
+      { nome: "Serrinha", lat: -3.768980, lon: -38.575771 },
+      { nome: "Oliveira Paiva", lat: -3.799305, lon: -38.488129 },
+      { nome: "Genibaú", lat: -3.730142, lon: -38.613281 },
+      { nome: "José Walter", lat: -3.777685, lon: -38.523812 },
+      { nome: "Centro - Pinto Madeira", lat: -3.729392, lon: -38.528468 },
+      { nome: "Vila Velha", lat: -3.703510, lon: -38.600140 },
+      { nome: "Maracanaú", lat: -3.868515, lon: -38.626370 },
+      { nome: "Cidade dos Funcionários", lat: -3.783360, lon: -38.488229 },
+      { nome: "Meireles", lat: -3.733642, lon: -38.498543 },
+      { nome: "Idelfonso Albano", lat: -3.735021, lon: -38.515320 },
+      { nome: "Silas Munguba", lat: -3.778911, lon: -38.574091 },
+      { nome: "Oliveira Paiva", lat: -3.792290, lon: -38.489973 },
+      { nome: "Fernandes Távora", lat: -3.747899, lon: -38.600183 },
+      { nome: "Pedro Sampaio", lat: -3.719340, lon: -38.586130 },
+      { nome: "Valdemar De Lima", lat: -3.878960, lon: -38.629410 },
+      { nome: "Júlio Lima", lat: -3.790710, lon: -38.490030 },
+      { nome: "Virgílio Távora", lat: -3.736220, lon: -38.500730 },
+      { nome: "Castelo Branco", lat: -3.705950, lon: -38.604920 },
+      { nome: "J da Penha", lat: -3.725850, lon: -38.528180 },
+      { nome: "Frei Cirilo", lat: -3.831210, lon: -38.500560 },
+      { nome: "Joaquim Felício", lat: -3.827730, lon: -38.490030 },
+      { nome: "Waldir Diogo", lat: -3.776200, lon: -38.528130 },
+      { nome: "Gov. João Carlos", lat: -3.775050, lon: -38.571810 },
+      { nome: "José Leon", lat: -3.791060, lon: -38.487520 },
+      { nome: "Cel. Matos Dourado", lat: -3.739030, lon: -38.574040 },
+      { nome: "Antonio Sales", lat: -3.745530, lon: -38.500210 },
+      { nome: "Osório de Paiva 2951", lat: -3.766510, lon: -38.602440 },
+      { nome: "Santana Júnior", lat: -3.732920, lon: -38.482580 },
+      { nome: "Padre Antonio Tomás", lat: -3.736620, lon: -38.492940 }
+    ];
+
+    // Função Haversine para calcular distância entre dois pontos (em km)
+    function calcularDistancia(lat1, lon1, lat2, lon2) {
+  const R = 6371.0088; // raio médio da Terra em km (mais preciso)
+  
+  const toRad = (valor) => valor * Math.PI / 180;
+
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+
+  const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+  return R * c; // distância em km
+}
+
+    // Função principal
+    function iniciarMapa(lat, lon) {
+      document.getElementById("status").innerText = "Localização encontrada!";
+
+      const mapa = L.map('map').setView([lat, lon], 13);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(mapa);
+
+      // Marcador da localização atual
+      L.marker([lat, lon]).addTo(mapa)
+        .bindPopup('Você está aqui!')
+        .openPopup();
+
+      // Adiciona marcadores das lojas
+      lojas.forEach(loja => {
+        const distancia = calcularDistancia(lat, lon, loja.lat, loja.lon);
+        loja.distancia = distancia;
+
+        L.marker([loja.lat, loja.lon]).addTo(mapa)
+          .bindPopup(`${loja.nome}<br>${distancia.toFixed(2)} km`);
+      });
+
+      // Ordena e mostra as mais próximas
+      lojas.sort((a, b) => a.distancia - b.distancia);
+      const ul = document.getElementById("lista-lojas");
+      lojas.slice(0, 5).forEach(loja => {
+        const li = document.createElement("li");
+        li.textContent = `${loja.nome} - ${loja.distancia.toFixed(2)} km`;
+        ul.appendChild(li);
+      });
+    }
+
+    // Verifica se o navegador suporta geolocalização
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          iniciarMapa(pos.coords.latitude, pos.coords.longitude);
+        },
+        err => {
+          document.getElementById("status").innerText = "Erro ao obter localização.";
+        }
+      );
+    } else {
+      document.getElementById("status").innerText = "Geolocalização não suportada.";
+    }
+  </script>
